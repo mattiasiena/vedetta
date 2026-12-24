@@ -2,6 +2,8 @@
 
 A network monitor with a web dashboard. It finds the devices on a network, measures how they respond, raises an alert when something goes wrong and lets you keep the network in order.
 
+**[Try the demo](https://mattiasiena.github.io/vedetta/)** in the browser, with a simulated network.
+
 It comes in two versions that share the same dashboard:
 
 - **Demo.** A simulated network that runs entirely in the browser. It contacts no real device and needs no server, so it can be published as a static site.
@@ -95,3 +97,5 @@ The dashboard only knows `NetworkSource`, defined in `model/network.ts`, so the 
 | `npm test` | Dashboard and simulation tests |
 | `npm run test:server` | Program tests, on a fake network |
 | `npm run build` | Creates the static demo in `dist` |
+
+Every push to `main` tests the dashboard and publishes the demo on GitHub Pages.
