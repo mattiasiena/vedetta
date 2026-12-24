@@ -1,5 +1,5 @@
 {
-  "_": "Le regole degli avvisi, verificate sia da src/sim/monitor.test.ts sia da server/tests/test_monitor.py. Ogni giro dura un secondo ed è scritto [quante volte, risposte]: un numero è la latenza, 'arp' vuol dire presente ma muto ai ping, 'skip' non controllato in quel giro, chi manca non ha risposto.",
+  "_": "Le regole degli avvisi, verificate da test_monitor.py. Ogni giro dura un secondo ed è scritto [quante volte, risposte]: un numero è la latenza, 'arp' vuol dire presente ma muto ai ping, 'skip' non controllato in quel giro, chi manca non ha risposto.",
   "cases": [
     {
       "name": "non dà l’allarme per un ping perso, ma solo dopo tre di fila",

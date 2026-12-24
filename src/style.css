@@ -63,6 +63,19 @@ header {
 .brand { font-size: 1.375rem; font-weight: 600; line-height: 1.2; }
 header .segmented { background: var(--deep); }
 .updated { margin-left: auto; font-variant-numeric: tabular-nums; }
+.account .plain { margin-block: -10px; }
+header > .account:nth-child(2) { margin-left: auto; }
+
+/* ---------- Accesso ---------- */
+
+.login { display: grid; gap: 32px; width: min(100%, 420px); margin-inline: auto; padding: clamp(24px, 12vh, 120px) var(--gutter) 64px; }
+.login h1 { font-size: 1.75rem; line-height: 1.15; }
+.login code { overflow-wrap: anywhere; }
+.login-form { display: grid; gap: 6px; }
+.login-form h1 { margin-bottom: 14px; }
+.login-form input { margin-bottom: 12px; }
+.login-form .solid { margin-top: 6px; }
+.solid:disabled { opacity: 0.6; cursor: default; }
 
 /* ---------- Mappa e dettagli ---------- */
 
@@ -140,24 +153,17 @@ aside { min-width: 0; padding: 24px var(--gutter) 28px 28px; background: var(--d
 .map-narrow .stop { flex: none; }
 .map-narrow .station-reading { margin-left: auto; }
 
-/* ---------- Guasti a richiesta ---------- */
+/* ---------- Pulsanti ---------- */
 
-.scenarios {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;
-  max-width: 1240px; margin: 32px auto 0; padding-top: 20px;
-  border-top: 1px solid var(--line);
-}
-.scenarios h2 { font-size: 1rem; }
-.scenarios div { display: flex; flex-wrap: wrap; gap: 10px; }
-.scenarios button, .solid, .outline {
+.solid, .outline {
   min-height: 44px; padding: 8px 16px;
   border: 1px solid var(--peach); border-radius: 8px;
   background: none; color: var(--peach); font-weight: 500;
 }
-.scenarios button:hover, .outline:hover { background: var(--raised); }
+.outline:hover { background: var(--raised); }
 .outline { display: inline-flex; align-items: center; text-decoration: none; }
-.scenarios button.active, .solid { background: var(--peach); color: var(--deep); }
-.scenarios button.active:hover, .solid:hover { background: var(--ink); border-color: var(--ink); }
+.solid { background: var(--peach); color: var(--deep); }
+.solid:hover { background: var(--ink); border-color: var(--ink); }
 
 /* ---------- Dettagli di un dispositivo ---------- */
 

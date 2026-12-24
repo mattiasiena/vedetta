@@ -96,3 +96,12 @@ def bench(tmp_path):
     bench = Bench(tmp_path / "rete.db")
     yield bench
     bench.service.close()
+
+
+@pytest.fixture(autouse=True)
+def quick_passwords(monkeypatch):
+    """La lentezza voluta delle password renderebbe lente anche le prove."""
+    from vedetta.hub import accounts
+
+    monkeypatch.setattr(accounts, "_N", 2**4)
+    monkeypatch.setattr(accounts, "_NOBODY", accounts.hash_password("nessuno"))

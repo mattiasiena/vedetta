@@ -3,8 +3,10 @@ import type { Change, HistoryPoint, NetworkSource, Range, Snapshot } from '../mo
 const RETRY_MS = 2_000;
 /** Il programma manda lo stato ogni due secondi: se tace così a lungo, la connessione è morta senza dirlo. */
 const SILENCE_MS = 15_000;
+/** Il sito online chiude così quando l'accesso non vale più. Nella dashboard di casa non succede. */
+const NOT_ALLOWED = 4401;
 
-/** La rete vera, attraverso il programma in server/. */
+/** La rete vera: dal programma in server/, oppure dal sito online che gli gira le stesse richieste. */
 export class LiveSource implements NetworkSource {
   constructor(private readonly base = new URL('./api/', location.href)) {}
 
@@ -29,9 +31,11 @@ export class LiveSource implements NetworkSource {
         onConnection(true);
         onSnapshot(JSON.parse(event.data) as Snapshot);
       };
-      socket.onclose = () => {
+      socket.onclose = (event) => {
         clearTimeout(silence);
         if (stopped) return;
+        // Ricaricando si torna alla pagina di accesso.
+        if (event.code === NOT_ALLOWED) return location.reload();
         onConnection(false);
         retry = setTimeout(connect, RETRY_MS);
       };
@@ -73,6 +77,7 @@ export class LiveSource implements NetworkSource {
   private async request(path: string, init?: RequestInit): Promise<Response> {
     const response = await fetch(new URL(path, this.base), init).catch(() => null);
     if (response?.ok) return response;
+    if (response?.status === 401) location.reload();
     // Con 409 il programma spiega perché non si può fare.
     if (response?.status === 409) throw new Error(((await response.json()) as { detail: string }).detail);
     throw new Error('Il programma non risponde. Riprova tra poco.');

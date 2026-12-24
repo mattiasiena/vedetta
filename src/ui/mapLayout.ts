@@ -51,7 +51,10 @@ function readTree(devices: Node[]): Tree {
 
 /* ---------- Schermi larghi: le linee vanno da sinistra a destra ---------- */
 
+/** I nomi sono larghi al massimo quanto una colonna. */
 const MIN_COLUMN = 90;
+/** Dove le linee si dividono la salita passa tra due nomi: servono anche il suo spessore e un po' d'aria. */
+const MIN_FORK = MIN_COLUMN + 16;
 const ROW_GAP = 156;
 const ROW_TOP = 46;
 const ROW_BOTTOM = 92;
@@ -60,15 +63,13 @@ const ROOM_ABOVE = 226;
 const ROOM_BELOW = 226;
 const ROOM_COLUMNS = 3;
 const BEND = 18;
-/** La salita passa un po' prima di metà strada, per non toccare i nomi della colonna dopo. */
-const CLEARANCE = 9;
 
 export function wideLayout(devices: Node[], width: number): MapLayout {
   const { chain, lines } = readTree(devices);
   const trunk = Math.max(ROOM_COLUMNS, chain.length);
   const columnOf = new Map<Node, number>(chain.map((d, i) => [d, i + trunk - chain.length]));
 
-  const available = Math.max(trunk + 2, Math.floor(width / MIN_COLUMN));
+  const available = Math.max(trunk + 2, Math.floor((width - MIN_FORK) / MIN_COLUMN) + 1);
   const rows: { head: Node; parent: Node | null; first: number; leaves: Node[] }[] = [];
   for (const { head, parent, leaves } of lines) {
     if (parent) columnOf.set(head, Math.max(trunk, columnOf.get(parent)! + 1));
@@ -80,8 +81,10 @@ export function wideLayout(devices: Node[], width: number): MapLayout {
   }
 
   const columns = Math.max(trunk, ...rows.map((r) => r.first + r.leaves.length));
-  const step = width / columns;
-  const x = (column: number) => (column + 0.5) * step;
+  const step = Math.min(width / columns, (width - MIN_FORK) / (columns - 1));
+  const fork = Math.max(step, MIN_FORK);
+  const x = (column: number) => (column + 0.5) * step + (column < trunk ? 0 : fork - step);
+  const halfway = (from: Node) => x(columnOf.get(from)!) + (columnOf.get(from)! === trunk - 1 ? fork : step) / 2;
 
   const middle = ((rows.length - 1) * ROW_GAP) / 2;
   const top = Math.max(ROW_TOP, ROOM_ABOVE - middle);
@@ -99,12 +102,12 @@ export function wideLayout(devices: Node[], width: number): MapLayout {
     const y = rowY(i);
     if (parent) {
       at.set(head, { x: x(columnOf.get(head)!), y });
-      segments.push({ headId: parent.id, toId: head.id, d: bend(at.get(parent)!, at.get(head)!, step) });
+      segments.push({ headId: parent.id, toId: head.id, d: bend(at.get(parent)!, at.get(head)!, halfway(parent)) });
     }
     leaves.forEach((leaf, j) => {
       const from = j === 0 ? at.get(head)! : at.get(leaves[j - 1]!)!;
       at.set(leaf, { x: x(first + j), y });
-      segments.push({ headId: head.id, toId: leaf.id, d: bend(from, at.get(leaf)!, step) });
+      segments.push({ headId: head.id, toId: leaf.id, d: bend(from, at.get(leaf)!, halfway(head)) });
     });
   });
 
@@ -113,14 +116,13 @@ export function wideLayout(devices: Node[], width: number): MapLayout {
     segments,
     width,
     height: Math.max(rowY(rows.length - 1) + ROW_BOTTOM, trunkY + ROOM_BELOW),
-    room: trunk * step,
+    room: x(trunk - 1) + fork / 2,
   };
 }
 
 /** Collega due punti come su una mappa della metropolitana: tratti dritti e angoli smussati a 45 gradi. */
-function bend(from: { x: number; y: number }, to: { x: number; y: number }, step: number): string {
+function bend(from: { x: number; y: number }, to: { x: number; y: number }, turn: number): string {
   if (from.y === to.y) return `M${from.x} ${from.y}H${to.x}`;
-  const turn = from.x + step / 2 - CLEARANCE;
   const cut = Math.min(BEND, Math.abs(to.y - from.y) / 2);
   const down = Math.sign(to.y - from.y) * cut;
   return `M${from.x} ${from.y}H${turn - cut}L${turn} ${from.y + down}V${to.y - down}L${turn + cut} ${to.y}H${to.x}`;
