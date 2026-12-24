@@ -1,14 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import type { DeviceKind } from '../model/network';
-import { GUEST, HOUSE } from '../sim/house';
 import { narrowLayout, wideLayout, type MapLayout } from './mapLayout';
 
 const node = (id: string, kind: DeviceKind, via: string | null) => ({ id, kind, via });
 const many = (n: number, via: string | null) => Array.from({ length: n }, (_, i) => node(`d${i}`, 'phone', via));
 
+/** Il router dietro lo switch, quattro dispositivi via cavo e due access point con i loro. */
+const house = (upstairs: number) => [
+  node('switch', 'switch', null), node('router', 'router', 'switch'), node('internet', 'internet', 'router'),
+  ...['nas', 'pi', 'stampante', 'fisso'].map((id) => node(id, 'desktop', 'switch')),
+  ...['terra', 'primo'].flatMap((ap, i) => [
+    node(ap, 'ap', 'switch'), ...Array.from({ length: 4 + i * upstairs }, (_, n) => node(`${ap}-${n}`, 'phone', ap)),
+  ]),
+];
+
 const networks = {
-  'la rete simulata': HOUSE,
-  'con l’ospite': [...HOUSE, GUEST],
+  'una casa con due access point': house(0),
+  'linee di lunghezza diversa': house(1),
   'solo un router e 40 dispositivi': [node('router', 'router', null), node('internet', 'internet', 'router'), ...many(40, 'router')],
   'collegamenti sconosciuti': [node('router', 'router', null), ...many(6, null)],
   'access point senza nessuno': [node('switch', 'switch', null), node('ap', 'ap', 'switch')],
@@ -41,6 +49,8 @@ describe.each(Object.entries(networks))('mappa: %s', (_, devices) => {
     expectReadable(layout, devices.length, 90, 150);
     // Titolo e numeri devono avere sempre abbastanza posto.
     expect(layout.room).toBeGreaterThanOrEqual(270);
+    // Dove le linee si dividono, la salita non tocca i nomi: metà colonna più metà del suo spessore.
+    for (const s of layout.stations) expect(Math.abs(s.x - layout.room)).toBeGreaterThanOrEqual(45 + 3.5);
   });
   it('stretta', () => {
     expectReadable(narrowLayout(devices, 340), devices.length, Infinity, 52);

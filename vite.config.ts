@@ -2,10 +2,10 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 export default defineConfig(({ mode }) => ({
-  // Percorsi relativi: la cartella dist funziona anche dentro un altro sito, per esempio /vedetta/
+  // Percorsi relativi: il sito online funziona anche dentro un altro, per esempio /vedetta/
   base: './',
   plugins: [react()],
-  build: { outDir: mode === 'live' ? 'dist-live' : 'dist' },
+  build: { outDir: mode === 'hub' ? 'dist-hub' : 'dist-live' },
   server: {
     host: '127.0.0.1', port: 5180, strictPort: true,
     watch: { ignored: ['**/server/**', '**/dist*/**'] },

@@ -2,16 +2,16 @@
 
 import asyncio
 import contextlib
-from collections.abc import AsyncIterator, Callable, Iterable
+from collections.abc import AsyncIterator, Callable, Coroutine, Iterable
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import FastAPI, HTTPException, Request, Response, WebSocket
+from fastapi import FastAPI, HTTPException, Request, WebSocket
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, StringConstraints, field_validator
-from starlette.types import ASGIApp, Receive, Scope, Send
 
+from .guard import OnlyFromHere
 from .model import FIXED, KINDS, Link, Range
 from .service import Refused, Service
 
@@ -39,46 +39,26 @@ class Change(BaseModel):
         return tag or None
 
 
-class OnlyFromHere:
-    """Accetta solo richieste della dashboard stessa.
+def create_app(
+    make_service: Callable[[], Service], hosts: Iterable[str], pages: Path | None = None,
+    beside: Callable[[Service, FastAPI], Coroutine[Any, Any, None]] | None = None,
+) -> FastAPI:
+    """beside: un'attività da tenere accesa insieme al controllo, cioè il collegamento con il server online."""
 
-    Il programma ascolta soltanto su questo computer, ma ogni sito aperto nel browser può provare a contattarlo:
-    senza questo controllo potrebbe leggere l'elenco dei dispositivi di casa o cambiarlo.
-    """
-
-    def __init__(self, app: ASGIApp, hosts: Iterable[str]):
-        self.app = app
-        self.hosts = {h.encode() for h in hosts}
-        self.origins = {b"http://" + h for h in self.hosts}
-
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] in ("http", "websocket"):
-            headers = dict(scope["headers"])
-            origin = headers.get(b"origin")
-            # I browser dichiarano sempre l'origine nei WebSocket e nelle modifiche, non quando aprono una pagina.
-            must_declare = scope["type"] == "websocket" or scope["method"] not in ("GET", "HEAD")
-            trusted = origin in self.origins if origin or must_declare else True
-            if headers.get(b"host") not in self.hosts or not trusted:
-                if scope["type"] == "websocket":
-                    await send({"type": "websocket.close", "code": 1008})
-                else:
-                    await Response("Richiesta rifiutata", 403)(scope, receive, send)
-                return
-        await self.app(scope, receive, send)
-
-
-def create_app(make_service: Callable[[], Service], hosts: Iterable[str], pages: Path | None = None) -> FastAPI:
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # Il database va aperto nello stesso thread che lo usa.
         app.state.service = service = make_service()
-        running = asyncio.create_task(service.run())
+        running = [asyncio.create_task(service.run())]
+        if beside:
+            running.append(asyncio.create_task(beside(service, app)))
         try:
             yield
         finally:
-            running.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await running
+            for task in running:
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await task
             service.close()
 
     app = FastAPI(title="Vedetta", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)

@@ -6,9 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "build:live": "tsc && vite build --mode live",
-    "live": "npm run build:live && uv run --project server vedetta",
-    "preview": "vite preview",
+    "build:hub": "tsc && vite build --mode hub",
+    "live": "npm run build && uv run --project server vedetta",
+    "hub": "npm run build:hub && uv run --project server vedetta-hub run",
     "test": "vitest run",
     "test:server": "uv run --project server pytest server"
   },

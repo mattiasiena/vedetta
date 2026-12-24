@@ -1,7 +1,4 @@
-"""Trasforma i ping in stati e avvisi.
-
-Le stesse regole sono in src/sim/monitor.ts, per la demo. shared/monitor-cases.json le verifica in entrambi.
-"""
+"""Trasforma i ping in stati e avvisi. Gli esempi in tests/monitor-cases.json dicono come deve comportarsi."""
 
 from collections import deque
 from collections.abc import Iterable

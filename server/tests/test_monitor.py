@@ -6,11 +6,11 @@ import pytest
 from vedetta.model import Identity, to_json
 from vedetta.monitor import Monitor, Ping
 
-CASES = json.loads((Path(__file__).parents[2] / "shared/monitor-cases.json").read_text("utf-8"))["cases"]
+CASES = json.loads(Path(__file__).with_name("monitor-cases.json").read_text("utf-8"))["cases"]
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
-def test_shared_cases(case):
+def test_cases(case):
     monitor = Monitor(**({"left_after": case["leftAfter"]} if "leftAfter" in case else {}))
     net = [Identity(**({"ip": "10.0.0.1", "name": d["id"], "watched": True} | d)) for d in case["devices"]]
     at = 0

@@ -12,8 +12,8 @@ export interface Choice { id: string; label: string; source: NetworkSource }
 
 const REMEMBERED = 'vedetta-rete';
 
-/** Se le reti sono più d'una, in alto si sceglie quale guardare. */
-export function App({ choices }: { choices: Choice[] }) {
+/** Se le reti sono più d'una, in alto si sceglie quale guardare. account: il pulsante per entrare o uscire, nel sito online. */
+export function App({ choices, account }: { choices: Choice[]; account?: ReactNode }) {
   const [id, setId] = useState(() => localStorage.getItem(REMEMBERED));
   const current = choices.find((c) => c.id === id) ?? choices[0]!;
   const choose = (next: string) => {
@@ -21,17 +21,18 @@ export function App({ choices }: { choices: Choice[] }) {
     setId(next);
   };
   return (
-    <Dashboard key={current.id} source={current.source}>
-      {choices.length > 1 && (
+    <Dashboard
+      key={current.id} source={current.source} account={account && <div className="account">{account}</div>}
+      switcher={choices.length > 1 && (
         <div className="segmented" role="group" aria-label="Rete da guardare">
           {choices.map((c) => <button key={c.id} type="button" aria-pressed={c === current} onClick={() => choose(c.id)}>{c.label}</button>)}
         </div>
       )}
-    </Dashboard>
+    />
   );
 }
 
-function Dashboard({ source, children }: { source: NetworkSource; children: ReactNode }) {
+function Dashboard({ source, switcher, account }: { source: NetworkSource; switcher: ReactNode; account: ReactNode }) {
   const { snapshot, connected } = useSnapshot(source);
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -41,11 +42,11 @@ function Dashboard({ source, children }: { source: NetworkSource; children: Reac
   if (!snapshot || snapshot.devices.length === 0) {
     return (
       <>
-        <header><p className="brand">Vedetta</p>{children}</header>
+        <header><p className="brand">Vedetta</p>{switcher}{account}</header>
         <div className="waiting" role="status">
           {connected ? <p>Cerco i dispositivi in rete…</p> : <>
             <h1>Vedetta non è in funzione</h1>
-            <p>Apri un terminale nella cartella del progetto e scrivi <code>npm run live</code>. Questa pagina si collega da sola.</p>
+            <p>Sul computer di casa apri un terminale nella cartella di Vedetta e scrivi <code>npm run live</code>. Questa pagina si collega da sola.</p>
           </>}
         </div>
       </>
@@ -66,37 +67,21 @@ function Dashboard({ source, children }: { source: NetworkSource; children: Reac
     else setSheetOpen(true);
   };
   const detail = <DeviceDetail source={source} device={selected} devices={devices} at={at} onForgotten={() => { setChosenId(null); setSheetOpen(false); }} />;
-  const scenarios = source.scenarios;
 
   return (
     <>
       <header>
         <p className="brand">Vedetta</p>
-        {children}
-        {/* La rete simulata è già scritta sul pulsante che la sceglie. */}
-        {!(children && source.scenarios) && <p className="quiet">{network}</p>}
+        {switcher}
+        <p className="quiet">{network}</p>
         <p className="quiet updated">Aggiornato alle <time>{formatTimeSeconds(at)}</time></p>
+        {account}
       </header>
 
       <main>
         <div className="top">
           <div className="stage">
             <NetworkMap devices={devices} verdict={verdict} selectedId={selected.id} onSelect={select} still={standstill !== null} />
-            {scenarios && (
-              <section className="scenarios" aria-labelledby="scenarios-title">
-                <h2 id="scenarios-title">Provoca un guasto</h2>
-                <div>
-                  {scenarios.list().map((s) => (
-                    <button
-                      key={s.id} type="button" className={s.active ? 'active' : undefined}
-                      onClick={() => { scenarios.toggle(s.id); setChosenId(s.deviceId); }}
-                    >
-                      {s.active ? s.stop : s.start}
-                    </button>
-                  ))}
-                </div>
-              </section>
-            )}
           </div>
           {besideMap && <aside ref={aside} aria-label={`Dettagli di ${displayName(selected)}`}>{detail}</aside>}
         </div>

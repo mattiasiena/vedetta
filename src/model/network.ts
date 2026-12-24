@@ -1,6 +1,6 @@
 /**
- * Il contratto tra la dashboard e chi le dà i dati. Lo rispettano la rete simulata (src/sim) e il programma
- * che controlla la rete vera (server, attraverso src/live): la dashboard conosce solo questo file.
+ * Il contratto tra la dashboard e chi le dà i dati, cioè il programma che controlla la rete (server, attraverso
+ * src/live): la dashboard conosce solo questo file.
  */
 
 export type DeviceKind =
@@ -105,16 +105,6 @@ export interface HistoryPoint {
   lost: number;
 }
 
-/** Un guasto che chi prova la demo può provocare. */
-export interface Scenario {
-  id: string;
-  /** Il dispositivo su cui se ne vede l'effetto. */
-  deviceId: string;
-  start: string;
-  stop: string;
-  active: boolean;
-}
-
 /** Ciò che si può cambiare di un dispositivo. I campi che mancano restano come sono. */
 export interface Change {
   name?: string;
@@ -140,11 +130,6 @@ export interface NetworkSource {
   wake(deviceId: string): Promise<void>;
   /** Cerca subito i dispositivi, senza aspettare la prossima ricerca. */
   search(): Promise<void>;
-  /** Solo nella simulazione: su una rete vera i guasti arrivano da soli. */
-  scenarios?: {
-    list(): Scenario[];
-    toggle(id: string): void;
-  };
 }
 
 export const isUp = (status: Status) => status === 'online' || status === 'degraded';
