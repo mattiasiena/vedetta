@@ -1,0 +1,105 @@
+{
+  "_": "Le regole degli avvisi, verificate sia da src/sim/monitor.test.ts sia da server/tests/test_monitor.py. Ogni giro dura un secondo ed è scritto [quante volte, risposte]: un numero è la latenza, 'arp' vuol dire presente ma muto ai ping, 'skip' non controllato in quel giro, chi manca non ha risposto.",
+  "cases": [
+    {
+      "name": "non dà l’allarme per un ping perso, ma solo dopo tre di fila",
+      "devices": [{ "id": "nas" }],
+      "steps": [
+        { "rounds": [[5, { "nas": 1 }], [2, {}], [1, { "nas": 1 }]], "events": [], "devices": { "nas": { "status": "online" } } },
+        { "rounds": [[3, {}]], "events": [{ "deviceId": "nas", "kind": "down" }], "devices": { "nas": { "status": "offline" } } }
+      ]
+    },
+    {
+      "name": "quando il dispositivo torna dice quanto è durato il guasto",
+      "devices": [{ "id": "nas" }],
+      "steps": [
+        { "rounds": [[5, { "nas": 1 }], [13, {}]], "events": [{ "deviceId": "nas", "kind": "down" }] },
+        { "rounds": [[2, { "nas": 1 }]], "events": [{ "deviceId": "nas", "kind": "up", "lastedMs": 12000 }], "devices": { "nas": { "status": "online", "loss": 0 } } }
+      ]
+    },
+    {
+      "name": "se si spegne un access point avvisa una volta sola e segna isolati gli altri, in qualunque ordine arrivino",
+      "devices": [{ "id": "phone", "via": "ap" }, { "id": "tv", "via": "ap" }, { "id": "ap", "via": "switch" }, { "id": "switch" }],
+      "steps": [
+        {
+          "rounds": [[5, { "switch": 1, "ap": 1, "phone": 5, "tv": 5 }], [5, { "switch": 1 }]],
+          "events": [{ "deviceId": "ap", "kind": "down", "isolated": 2 }],
+          "devices": { "phone": { "status": "unreachable" }, "tv": { "status": "unreachable" } }
+        }
+      ]
+    },
+    {
+      "name": "non accusa un dispositivo che aveva perso un ping subito prima del guasto a monte",
+      "devices": [{ "id": "ap" }, { "id": "phone", "via": "ap" }],
+      "steps": [
+        { "rounds": [[5, { "ap": 1, "phone": 5 }], [1, { "ap": 1 }], [3, {}]], "events": [{ "deviceId": "ap", "kind": "down", "isolated": 1 }], "devices": { "phone": { "status": "unreachable" } } }
+      ]
+    },
+    {
+      "name": "chi si controlla di rado risulta isolato al primo ping perso, se il guasto è a monte",
+      "leftAfter": 18,
+      "devices": [{ "id": "router" }, { "id": "phone", "via": "router", "watched": false }],
+      "steps": [
+        { "rounds": [[5, { "router": 1, "phone": 5 }], [3, { "phone": "skip" }]], "events": [{ "deviceId": "router", "kind": "down", "isolated": 1 }], "devices": { "phone": { "status": "online" } } },
+        { "rounds": [[1, {}]], "events": [], "devices": { "phone": { "status": "unreachable" } } }
+      ]
+    },
+    {
+      "name": "se l’access point torna e il dispositivo no, dopo un po’ avvisa anche per quello",
+      "devices": [{ "id": "ap" }, { "id": "cam", "via": "ap" }],
+      "steps": [
+        { "rounds": [[5, { "ap": 1, "cam": 5 }], [20, {}], [2, { "ap": 1 }]], "events": [{ "deviceId": "ap", "kind": "down", "isolated": 1 }, { "deviceId": "ap", "kind": "up", "lastedMs": 19000 }], "devices": { "cam": { "status": "unreachable" } } },
+        { "rounds": [[10, { "ap": 1 }]], "events": [{ "deviceId": "cam", "kind": "down" }], "devices": { "cam": { "status": "offline" } } }
+      ]
+    },
+    {
+      "name": "distingue chi esce di casa da un guasto",
+      "devices": [{ "id": "phone", "watched": false }],
+      "steps": [
+        { "rounds": [[5, { "phone": 5 }], [3, {}], [2, { "phone": 5 }]], "events": [{ "deviceId": "phone", "kind": "left" }, { "deviceId": "phone", "kind": "back", "lastedMs": 2000 }] }
+      ]
+    },
+    {
+      "name": "con leftAfter un telefono che riposa resta in rete",
+      "leftAfter": 18,
+      "devices": [{ "id": "phone", "watched": false }],
+      "steps": [
+        { "rounds": [[5, { "phone": 5 }], [17, {}], [1, { "phone": 200 }], [17, {}]], "events": [], "devices": { "phone": { "status": "online" } } },
+        { "rounds": [[1, {}]], "events": [{ "deviceId": "phone", "kind": "left" }], "devices": { "phone": { "status": "offline" } } }
+      ]
+    },
+    {
+      "name": "riconosce lentezza e perdite rispetto al solito, e quando finiscono",
+      "devices": [{ "id": "internet" }],
+      "steps": [
+        { "rounds": [[20, { "internet": 12 }], [10, { "internet": 190 }]], "events": [{ "deviceId": "internet", "kind": "degraded", "cause": "latency" }], "devices": { "internet": { "status": "degraded", "cause": "latency" } } },
+        { "rounds": [[10, { "internet": 12 }]], "events": [{ "deviceId": "internet", "kind": "recovered", "lastedMs": 10000 }], "devices": { "internet": { "status": "online", "cause": null } } },
+        { "rounds": [[2, { "internet": 12 }], [1, {}], [2, { "internet": 12 }], [1, {}], [2, { "internet": 12 }], [1, {}], [2, { "internet": 12 }], [1, {}]], "events": [{ "deviceId": "internet", "kind": "degraded", "cause": "loss" }], "devices": { "internet": { "status": "degraded", "cause": "loss", "loss": 0.2 } } }
+      ]
+    },
+    {
+      "name": "non giudica la qualità di chi non è sorvegliato: i telefoni che riposano sono sempre lenti",
+      "leftAfter": 18,
+      "devices": [{ "id": "phone", "watched": false }],
+      "steps": [
+        { "rounds": [[10, { "phone": 10 }], [10, { "phone": 400 }], [5, {}], [1, { "phone": 400 }], [5, {}]], "events": [], "devices": { "phone": { "status": "online" } } }
+      ]
+    },
+    {
+      "name": "chi ignora i ping ma c’è non è né perso né lento",
+      "devices": [{ "id": "echo" }],
+      "steps": [
+        { "rounds": [[25, { "echo": "arp" }]], "events": [], "devices": { "echo": { "status": "online", "loss": 0, "rtt": null } } },
+        { "rounds": [[3, {}], [2, { "echo": "arp" }]], "events": [{ "deviceId": "echo", "kind": "down" }, { "deviceId": "echo", "kind": "up", "lastedMs": 2000 }], "devices": { "echo": { "status": "online", "loss": 0 } } }
+      ]
+    },
+    {
+      "name": "segnala uno sconosciuto quando risponde per la prima volta, non prima",
+      "devices": [{ "id": "plug", "known": false }],
+      "steps": [
+        { "rounds": [[1, {}]], "events": [], "devices": {} },
+        { "rounds": [[2, { "plug": 5 }]], "events": [{ "deviceId": "plug", "kind": "new" }] }
+      ]
+    }
+  ]
+}

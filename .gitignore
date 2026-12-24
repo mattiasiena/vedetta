@@ -1,0 +1,15 @@
+node_modules
+dist
+dist-live
+*.log
+
+.venv
+__pycache__
+.pytest_cache
+*.egg-info
+
+# Impostazioni personali e file di sistema
+.claude/settings.local.json
+Thumbs.db
+desktop.ini
+.DS_Store
